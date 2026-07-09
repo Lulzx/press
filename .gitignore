@@ -1,0 +1,17 @@
+# Native SDK / Zig
+.native/
+zig-out/
+.zig-cache/
+.zig-cache*/
+
+# OS / editor
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
+
+# Logs & local exports
+*.log
+*.press.mp4
+*.press2.mp4

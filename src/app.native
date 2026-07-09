@@ -1,0 +1,230 @@
+<!-- Press - neon cinema compressor (ready / working / failed phases) -->
+<column background="background">
+
+  <row height="{header_height}" padding="12" gap="10" cross="center"
+       background="background" window-drag="true" label="Header">
+    <spacer width="{chrome_leading}" />
+    <row gap="8" cross="center" grow="1">
+      <icon name="app:bolt" width="18" height="18" foreground="accent" />
+      <text>
+        <span weight="bold" scale="1.2">Press</span>
+      </text>
+      <if test="{hasFile}">
+        <badge>{phaseBadge}</badge>
+      </if>
+    </row>
+    <if test="{hasFile}">
+      <button size="sm" variant="ghost" icon="x" on-press="clear" label="Clear" />
+    </if>
+    <spacer width="{chrome_trailing}" />
+  </row>
+
+  <column grow="1" padding="18" gap="14">
+
+    <!-- IDLE fallback (Zig hybrid draws the illustrated screen first) -->
+    <if test="{isIdle}">
+      <column grow="1" gap="14">
+        <panel grow="1" on-press="browse" label="Drop zone - click to browse"
+               background="surface" radius="xl" border-color="info">
+          <column grow="1" main="center" cross="center" gap="14" padding="20">
+            <row gap="10" cross="center">
+              <column width="56" height="56" main="center" cross="center" background="info" radius="xl">
+                <icon name="app:film" width="26" height="26" foreground="accent_text" />
+              </column>
+              <column width="56" height="56" main="center" cross="center" background="accent" radius="xl">
+                <icon name="app:compress" width="26" height="26" foreground="accent_text" />
+              </column>
+              <column width="56" height="56" main="center" cross="center" background="success" radius="xl">
+                <icon name="app:spark" width="26" height="26" foreground="accent_text" />
+              </column>
+            </row>
+            <text size="heading" text-alignment="center">
+              <span weight="bold">Drop a video. Make it tiny.</span>
+            </text>
+            <text foreground="text_muted" text-alignment="center">Squash MP4s, MOVs, and more</text>
+            <row gap="6">
+              <badge>MP4</badge><badge>MOV</badge><badge>MKV</badge><badge>WebM</badge>
+            </row>
+          </column>
+        </panel>
+        <button variant="primary" size="lg" on-press="browse" icon="folder-open">Choose video</button>
+      </column>
+    </if>
+
+    <!-- DONE fallback (Zig hybrid is primary) -->
+    <if test="{isDone}">
+      <column grow="1" gap="14">
+        <column gap="10" padding="16" background="surface" radius="xl" border-color="info" cross="center">
+          <icon name="check-circle" width="32" height="32" foreground="info" />
+          <text size="heading" text-alignment="center">
+            <span weight="bold">{savingsLabel}</span>
+          </text>
+          <text foreground="text_muted" text-alignment="center" wrap="true">{fileName}</text>
+        </column>
+        <row gap="10">
+          <column grow="1" gap="6" padding="14" background="surface_subtle" radius="lg">
+            <text foreground="text_muted">Original</text>
+            <text size="heading">{sourceSizeLabel}</text>
+          </column>
+          <column grow="1" gap="6" padding="14" background="surface" radius="lg" border-color="info">
+            <text foreground="text_muted">Pressed</text>
+            <text size="heading">{outputSizeLabel}</text>
+          </column>
+        </row>
+        <column gap="4" padding="12" background="surface_subtle" radius="md">
+          <text foreground="text_muted">Saved as</text>
+          <text wrap="true" foreground="text_muted">{outFileName}</text>
+        </column>
+        <spacer grow="1" />
+        <button variant="primary" size="lg" on-press="reveal" icon="folder-open">Show in Finder</button>
+        <button variant="secondary" on-press="clear">Compress another</button>
+      </column>
+    </if>
+
+    <!-- PROBING -->
+    <if test="{isProbing}">
+      <column grow="1" main="center" cross="center" gap="16">
+        <column width="80" height="80" main="center" cross="center"
+                background="surface" radius="xl" border-color="info">
+          <spinner />
+        </column>
+        <column gap="4" cross="center">
+          <text>
+            <span weight="medium">Reading the frames...</span>
+          </text>
+          <text foreground="text_muted" text-alignment="center">{fileName}</text>
+        </column>
+      </column>
+    </if>
+
+    <!-- READY -->
+    <if test="{isReady}">
+      <column grow="1" gap="14">
+        <column gap="12" padding="14" background="surface" radius="lg" border-color="info"
+                label="Selected file">
+          <row gap="12" cross="start">
+            <column width="48" height="48" main="center" cross="center"
+                    background="accent" radius="md">
+              <icon name="app:film" width="22" height="22" foreground="accent_text" />
+            </column>
+            <column grow="1" gap="4">
+              <text wrap="true">{fileName}</text>
+              <text foreground="text_muted">{metaLine}</text>
+            </column>
+          </row>
+          <separator />
+          <column gap="4">
+            <row gap="6" cross="center">
+              <icon name="app:compress" width="14" height="14" foreground="accent" />
+              <text foreground="text_muted">Saves as</text>
+            </row>
+            <text wrap="true" foreground="text_muted">{outFileName}</text>
+          </column>
+        </column>
+
+        <column gap="8">
+          <row gap="6" cross="center">
+            <icon name="app:bolt" width="14" height="14" foreground="warning" />
+            <text foreground="text_muted">How hard should we squeeze?</text>
+          </row>
+          <column gap="6">
+            <for each="qualities" as="q">
+              <list-item selected="{q.quality == quality}"
+                         on-press="set_quality:{q.quality}"
+                         label="{q.name}">
+                <column grow="1" gap="2" padding="6">
+                  <text>
+                    <span weight="medium">{q.name}</span>
+                  </text>
+                  <text foreground="text_muted">{q.blurb}</text>
+                </column>
+                <text foreground="info">
+                  <span mono="true">{q.detail}</span>
+                </text>
+              </list-item>
+            </for>
+          </column>
+        </column>
+
+        <spacer grow="1" />
+
+        <button variant="primary" size="lg" on-press="compress" icon="play">
+          Compress
+        </button>
+      </column>
+    </if>
+
+    <!-- COMPRESSING -->
+    <if test="{isCompressing}">
+      <column grow="1" gap="14">
+        <column gap="10" padding="14" background="surface" radius="lg" border-color="accent">
+          <row gap="12" cross="center">
+            <column width="48" height="48" main="center" cross="center"
+                    background="accent" radius="md">
+              <icon name="app:bolt" width="22" height="22" foreground="accent_text" />
+            </column>
+            <column grow="1" gap="3">
+              <text>
+                <span weight="medium">{fileName}</span>
+              </text>
+              <text foreground="text_muted">{metaLine}</text>
+            </column>
+          </row>
+        </column>
+
+        <column grow="1" main="center" gap="16" padding="8">
+          <column gap="4" cross="center">
+            <text size="display" text-alignment="center" foreground="accent">
+              <span mono="true" weight="bold">{progressLabel}</span>
+            </text>
+            <text foreground="text_muted" text-alignment="center">{phaseDetail}</text>
+          </column>
+          <progress value="{progressFraction}" label="Compression progress" />
+          <row main="center" gap="8" cross="center">
+            <badge>{qualityName}</badge>
+            <text foreground="info">
+              <span mono="true">{qualityDetail}</span>
+            </text>
+          </row>
+          <row main="center" gap="6" cross="center">
+            <icon name="app:spark" width="14" height="14" foreground="warning" />
+            <text foreground="text_muted">Crunching pixels...</text>
+          </row>
+        </column>
+
+        <button variant="secondary" on-press="cancel">Cancel</button>
+      </column>
+    </if>
+
+    <!-- FAILED -->
+    <if test="{isFailed}">
+      <column grow="1" gap="14">
+        <column gap="12" padding="18" background="surface" radius="lg" border-color="destructive"
+                cross="center">
+          <icon name="alert" width="28" height="28" foreground="destructive" />
+          <column gap="4" cross="center">
+            <text text-alignment="center">
+              <span weight="medium">Could not compress</span>
+            </text>
+            <text foreground="text_muted" text-alignment="center">{fileName}</text>
+          </column>
+        </column>
+
+        <column grow="1" main="center" gap="10" padding="8">
+          <text text-alignment="center">{note}</text>
+          <text foreground="text_muted" text-alignment="center" wrap="true">
+            Install ffmpeg (brew install ffmpeg) and try again.
+          </text>
+        </column>
+
+        <column gap="8">
+          <button variant="primary" size="lg" on-press="compress">Try again</button>
+          <button variant="secondary" on-press="clear">Choose another</button>
+        </column>
+      </column>
+    </if>
+
+  </column>
+
+  <status-bar>{statusLine}</status-bar>
+</column>
