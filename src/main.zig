@@ -686,7 +686,7 @@ pub fn update(model: *Model, msg: Msg, fx: *Effects) void {
             if (exit.reason != .exited or exit.code != 0) {
                 model.phase = .failed;
                 model.progress = 0;
-                if (exit.reason == .spawn_failed or exit.reason == .rejected) {
+                if (exit.reason == .spawn_failed or exit.reason == .rejected or (exit.reason == .exited and exit.code == 127)) {
                     model.setNote("Couldn't start ffmpeg - is it installed?", .{});
                 } else {
                     model.setNote("Compression failed", .{});
@@ -729,6 +729,10 @@ pub fn update(model: *Model, msg: Msg, fx: *Effects) void {
     }
 }
 
+/// GUI apps launched from Finder inherit launchd's minimal PATH, which
+/// lacks Homebrew. Prepend the usual install locations.
+const path_prefix = "PATH=/opt/homebrew/bin:/usr/local/bin:/opt/local/bin:$PATH; ";
+
 fn beginProbe(model: *Model, fx: *Effects, path: []const u8) void {
     model.setPath(path);
     model.phase = .probing;
@@ -747,7 +751,7 @@ fn beginProbe(model: *Model, fx: *Effects, path: []const u8) void {
         .argv = &.{
             "sh",
             "-c",
-            "ffprobe -v error -select_streams v:0 -show_entries stream=width,height -show_entries format=duration,size -of default=noprint_wrappers=1:nokey=0 \"$1\"",
+            path_prefix ++ "exec ffprobe -v error -select_streams v:0 -show_entries stream=width,height -show_entries format=duration,size -of default=noprint_wrappers=1:nokey=0 \"$1\"",
             "sh",
             model.path(),
         },
@@ -762,25 +766,19 @@ fn startCompress(model: *Model, fx: *Effects) void {
     model.output_bytes = 0;
     model.setNote("Compressing...", .{});
 
-    // 14 argv slots - under the 16-slot effect budget.
+    // sh -c so PATH can be extended (Finder-launched apps get a bare
+    // PATH without Homebrew). exec keeps cancel signals hitting ffmpeg.
     // -progress pipe:1 emits out_time_ms= / progress=end on stdout.
     fx.spawn(.{
         .key = compress_key,
         .argv = &.{
-            "ffmpeg",
-            "-y",
-            "-i",
+            "sh",
+            "-c",
+            path_prefix ++ "exec ffmpeg -y -i \"$1\" -c:v libx264 -crf \"$2\" -preset \"$3\" -c:a aac -progress pipe:1 \"$4\"",
+            "sh",
             model.path(),
-            "-c:v",
-            "libx264",
-            "-crf",
             model.quality.crf(),
-            "-preset",
             model.quality.preset(),
-            "-c:a",
-            "aac",
-            "-progress",
-            "pipe:1",
             model.outPath(),
         },
         .on_line = Effects.lineMsg(.compress_line),

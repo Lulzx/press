@@ -3,7 +3,7 @@
     .name = "press",
     .display_name = "Press",
     .description = "Compress videos. Drop, choose quality, done.",
-    .version = "0.1.0",
+    .version = "0.1.1",
     .icons = .{"assets/icon.png"},
     .platforms = .{"macos"},
     .permissions = .{ "view", "command" },
